@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار النموذج بالصور 🖼️</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #fff;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 1.2em;
+            margin-bottom: 30px;
+            opacity: 0.9;
+        }
+
+        .upload-area {
+            border: 3px dashed rgba(255, 255, 255, 0.5);
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            border-color: rgba(255, 255, 255, 0.8);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .upload-area.dragover {
+            border-color: #00f260;
+            background: rgba(0, 242, 96, 0.1);
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            margin-bottom: 10px;
+        }
+
+        #preview-container {
+            display: none;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #preview-image {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        #label-container {
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .prediction-bar {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .prediction-bar:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateX(-5px);
+        }
+
+        .prediction-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .prediction-emoji {
+            font-size: 1.5em;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00f260, #0575e6);
+            border-radius: 15px;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+
+        .cat .progress-fill {
+            background: linear-gradient(90deg, #f093fb, #f5576c);
+        }
+
+        .dog .progress-fill {
+            background: linear-gradient(90deg, #4facfe, #00f2fe);
+        }
+
+        #status {
+            text-align: center;
+            font-size: 1.1em;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+
+        .loading {
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+            width: 100%;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .sample-images {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .sample-image {
+            cursor: pointer;
+            border-radius: 10px;
+            overflow: hidden;
+            transition: transform 0.2s;
+            border: 3px solid transparent;
+        }
+
+        .sample-image:hover {
+            transform: scale(1.05);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .sample-image img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+        }
+
+        .info-box {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🖼️ اختبار النموذج بالصور</h1>
+        <p class="subtitle">ارفع صورة قطة أو كلب لاختبار النموذج</p>
+        
+        <div class="upload-area" id="upload-area">
+            <div class="upload-icon">📤</div>
+            <h2>انقر هنا أو اسحب صورة</h2>
+            <p>يدعم: JPG, PNG, GIF</p>
+            <input type="file" id="file-input" accept="image/*">
+        </div>
+
+        <div id="preview-container">
+            <img id="preview-image" alt="Preview">
+        </div>
+
+        <div id="label-container"></div>
+        
+        <div id="status" class="loading">جاري تحميل النموذج...</div>
+
+        <div class="info-box">
+            💡 <strong>نصيحة:</strong> استخدم صور واضحة للقطط أو الكلاب للحصول على أفضل النتائج. يمكنك البحث عن صور في Google Images أو استخدام صورك الخاصة!
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+    
+    <script>
+        const URL = "https://teachablemachine.withgoogle.com/models/fhGFgOTUJ/";
+        
+        let model, labelContainer, maxPredictions;
+
+        const emojis = {
+            'cat': '🐱',
+            'dog': '🐶'
+        };
+
+        const arabicLabels = {
+            'cat': 'قطة',
+            'dog': 'كلب'
+        };
+
+        async function init() {
+            try {
+                const modelURL = URL + "model.json";
+                const metadataURL = URL + "metadata.json";
+
+                document.getElementById('status').innerHTML = 'جاري تحميل النموذج...';
+                
+                model = await tmImage.load(modelURL, metadataURL);
+                maxPredictions = model.getTotalClasses();
+
+                document.getElementById('status').innerHTML = '✅ النموذج جاهز! ارفع صورة للبدء';
+                
+                labelContainer = document.getElementById("label-container");
+                for (let i = 0; i < maxPredictions; i++) {
+                    const predictionBar = document.createElement("div");
+                    predictionBar.className = "prediction-bar";
+                    predictionBar.innerHTML = `
+                        <div class="prediction-label">
+                            <span><span class="prediction-emoji"></span> <span class="label-text"></span></span>
+                            <span class="percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 0%">0%</div>
+                        </div>
+                    `;
+                    labelContainer.appendChild(predictionBar);
+                }
+                
+            } catch (error) {
+                console.error('Error loading model:', error);
+                document.getElementById('status').innerHTML = `❌ خطأ في تحميل النموذج: ${error.message}`;
+            }
+        }
+
+        const uploadArea = document.getElementById('upload-area');
+        const fileInput = document.getElementById('file-input');
+        const previewContainer = document.getElementById('preview-container');
+        const previewImage = document.getElementById('preview-image');
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                handleImage(file);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                handleImage(file);
+            }
+        });
+
+        function handleImage(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewContainer.style.display = 'block';
+                labelContainer.style.display = 'flex';
+                
+                previewImage.onload = () => {
+                    predict();
+                };
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function predict() {
+            try {
+                document.getElementById('status').innerHTML = '🔍 جاري التحليل...';
+                
+                const prediction = await model.predict(previewImage);
+                
+                prediction.sort((a, b) => b.probability - a.probability);
+                
+                for (let i = 0; i < maxPredictions; i++) {
+                    const predictionBar = labelContainer.childNodes[i];
+                    const className = prediction[i].className.toLowerCase();
+                    const probability = prediction[i].probability;
+                    const percentage = (probability * 100).toFixed(1);
+                    
+                    predictionBar.className = `prediction-bar ${className}`;
+                    
+                    const emoji = emojis[className] || '❓';
+                    const arabicLabel = arabicLabels[className] || className;
+                    
+                    predictionBar.querySelector('.prediction-emoji').textContent = emoji;
+                    predictionBar.querySelector('.label-text').textContent = arabicLabel;
+                    predictionBar.querySelector('.percentage').textContent = percentage + '%';
+                    
+                    const progressFill = predictionBar.querySelector('.progress-fill');
+                    progressFill.style.width = percentage + '%';
+                    progressFill.textContent = percentage + '%';
+                }
+
+                const topPrediction = prediction[0];
+                const topEmoji = emojis[topPrediction.className.toLowerCase()];
+                const topLabel = arabicLabels[topPrediction.className.toLowerCase()];
+                const topPercentage = (topPrediction.probability * 100).toFixed(1);
+                
+                document.getElementById('status').innerHTML = 
+                    `✨ النتيجة: ${topEmoji} ${topLabel} (${topPercentage}% ثقة)`;
+                
+            } catch (error) {
+                console.error('Error predicting:', error);
+                document.getElementById('status').innerHTML = `❌ خطأ في التحليل: ${error.message}`;
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

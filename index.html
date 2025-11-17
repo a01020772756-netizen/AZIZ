@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كاشف القطط والكلاب 🐱🐶</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #fff;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 1.2em;
+            margin-bottom: 30px;
+            opacity: 0.9;
+        }
+
+        #webcam-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #000;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        #webcam-container canvas {
+            max-width: 100%;
+            height: auto;
+        }
+
+        #label-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .prediction-bar {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .prediction-bar:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateX(-5px);
+        }
+
+        .prediction-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .prediction-emoji {
+            font-size: 1.5em;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00f260, #0575e6);
+            border-radius: 15px;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+
+        .cat .progress-fill {
+            background: linear-gradient(90deg, #f093fb, #f5576c);
+        }
+
+        .dog .progress-fill {
+            background: linear-gradient(90deg, #4facfe, #00f2fe);
+        }
+
+        #status {
+            text-align: center;
+            font-size: 1.1em;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+
+        .loading {
+            text-align: center;
+            font-size: 1.2em;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .error {
+            background: rgba(255, 0, 0, 0.3);
+            color: #fff;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+            width: 100%;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🐱 كاشف القطط والكلاب 🐶</h1>
+        <p class="subtitle">اكتشاف الحيوانات باستخدام الذكاء الاصطناعي</p>
+        
+        <div id="webcam-container"></div>
+        <div id="label-container"></div>
+        <div id="status" class="loading">جاري تحميل النموذج...</div>
+        <button id="start-button" style="display: none;">ابدأ الكشف</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+    
+    <script>
+        const URL = "https://teachablemachine.withgoogle.com/models/fhGFgOTUJ/";
+        
+        let model, webcam, labelContainer, maxPredictions;
+        let isRunning = false;
+
+        const emojis = {
+            'cat': '🐱',
+            'dog': '🐶'
+        };
+
+        const arabicLabels = {
+            'cat': 'قطة',
+            'dog': 'كلب'
+        };
+
+        async function init() {
+            try {
+                const modelURL = URL + "model.json";
+                const metadataURL = URL + "metadata.json";
+
+                document.getElementById('status').innerHTML = 'جاري تحميل النموذج...';
+                
+                model = await tmImage.load(modelURL, metadataURL);
+                maxPredictions = model.getTotalClasses();
+
+                document.getElementById('status').innerHTML = 'النموذج جاهز! انقر على "ابدأ الكشف"';
+                document.getElementById('start-button').style.display = 'block';
+                
+            } catch (error) {
+                console.error('Error loading model:', error);
+                document.getElementById('status').innerHTML = `<div class="error">خطأ في تحميل النموذج: ${error.message}</div>`;
+            }
+        }
+
+        async function startWebcam() {
+            if (isRunning) return;
+            
+            try {
+                const flip = true;
+                webcam = new tmImage.Webcam(400, 400, flip);
+                await webcam.setup();
+                await webcam.play();
+                isRunning = true;
+                
+                document.getElementById('start-button').style.display = 'none';
+                document.getElementById('status').innerHTML = 'الكاميرا تعمل! 📹';
+                
+                document.getElementById("webcam-container").appendChild(webcam.canvas);
+                
+                labelContainer = document.getElementById("label-container");
+                for (let i = 0; i < maxPredictions; i++) {
+                    const predictionBar = document.createElement("div");
+                    predictionBar.className = "prediction-bar";
+                    predictionBar.innerHTML = `
+                        <div class="prediction-label">
+                            <span><span class="prediction-emoji"></span> <span class="label-text"></span></span>
+                            <span class="percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 0%">0%</div>
+                        </div>
+                    `;
+                    labelContainer.appendChild(predictionBar);
+                }
+                
+                window.requestAnimationFrame(loop);
+                
+            } catch (error) {
+                console.error('Error starting webcam:', error);
+                document.getElementById('status').innerHTML = `<div class="error">خطأ في تشغيل الكاميرا: ${error.message}<br>تأكد من السماح بالوصول للكاميرا</div>`;
+                isRunning = false;
+            }
+        }
+
+        async function loop() {
+            if (!isRunning) return;
+            webcam.update();
+            await predict();
+            window.requestAnimationFrame(loop);
+        }
+
+        async function predict() {
+            const prediction = await model.predict(webcam.canvas);
+            
+            prediction.sort((a, b) => b.probability - a.probability);
+            
+            for (let i = 0; i < maxPredictions; i++) {
+                const predictionBar = labelContainer.childNodes[i];
+                const className = prediction[i].className.toLowerCase();
+                const probability = prediction[i].probability;
+                const percentage = (probability * 100).toFixed(1);
+                
+                predictionBar.className = `prediction-bar ${className}`;
+                
+                const emoji = emojis[className] || '❓';
+                const arabicLabel = arabicLabels[className] || className;
+                
+                predictionBar.querySelector('.prediction-emoji').textContent = emoji;
+                predictionBar.querySelector('.label-text').textContent = arabicLabel;
+                predictionBar.querySelector('.percentage').textContent = percentage + '%';
+                
+                const progressFill = predictionBar.querySelector('.progress-fill');
+                progressFill.style.width = percentage + '%';
+                progressFill.textContent = percentage + '%';
+            }
+        }
+
+        document.getElementById('start-button').addEventListener('click', startWebcam);
+
+        init();
+    </script>
+</body>
+</html>
